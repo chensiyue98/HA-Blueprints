@@ -1,0 +1,241 @@
+blueprint:
+  name: Philips Hue Dimmer Switch RWL022 via Hue Bridge
+  description: >
+    Blueprint for Philips Hue Dimmer Switch RWL022 connected through Hue Bridge integration.
+    Supports Power, Up, Down, Hue buttons with single click, double click and long press.
+    Double click is detected by two short-release events within the configured time window.
+  domain: automation
+
+  input:
+    remote:
+      name: Hue Dimmer Switch
+      description: Select the Hue Dimmer Switch RWL022 device from the Hue integration.
+      selector:
+        device:
+          integration: hue
+
+    double_click_window:
+      name: Double click window
+      description: Time in seconds to wait for the second click.
+      default: 0.45
+      selector:
+        number:
+          min: 0.2
+          max: 1.5
+          step: 0.05
+          unit_of_measurement: seconds
+          mode: slider
+
+    power_single:
+      name: Power - Single click
+      default: []
+      selector:
+        action: {}
+
+    power_double:
+      name: Power - Double click
+      default: []
+      selector:
+        action: {}
+
+    power_long:
+      name: Power - Long press
+      default: []
+      selector:
+        action: {}
+
+    up_single:
+      name: Up - Single click
+      default: []
+      selector:
+        action: {}
+
+    up_double:
+      name: Up - Double click
+      default: []
+      selector:
+        action: {}
+
+    up_long:
+      name: Up - Long press
+      default: []
+      selector:
+        action: {}
+
+    down_single:
+      name: Down - Single click
+      default: []
+      selector:
+        action: {}
+
+    down_double:
+      name: Down - Double click
+      default: []
+      selector:
+        action: {}
+
+    down_long:
+      name: Down - Long press
+      default: []
+      selector:
+        action: {}
+
+    hue_single:
+      name: Hue - Single click
+      default: []
+      selector:
+        action: {}
+
+    hue_double:
+      name: Hue - Double click
+      default: []
+      selector:
+        action: {}
+
+    hue_long:
+      name: Hue - Long press
+      default: []
+      selector:
+        action: {}
+
+mode: single
+max_exceeded: silent
+
+variables:
+  remote_device: !input remote
+  double_click_window: !input double_click_window
+
+trigger:
+  - platform: event
+    event_type: hue_event
+    event_data:
+      device_id: !input remote
+
+action:
+  - variables:
+      button_event: "{{ trigger.event.data.event | int }}"
+
+  - choose:
+      # --------------------
+      # Power button
+      # 1002 = short release
+      # 1001 = long press / hold
+      # --------------------
+      - conditions:
+          - condition: template
+            value_template: "{{ button_event == 1002 }}"
+        sequence:
+          - wait_for_trigger:
+              - platform: event
+                event_type: hue_event
+                event_data:
+                  device_id: !input remote
+                  event: 1002
+            timeout:
+              seconds: !input double_click_window
+            continue_on_timeout: true
+
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ wait.completed }}"
+                sequence: !input power_double
+            default: !input power_single
+
+      - conditions:
+          - condition: template
+            value_template: "{{ button_event == 1001 }}"
+        sequence: !input power_long
+
+      # --------------------
+      # Up button
+      # 2002 = short release
+      # 2001 = long press / hold
+      # --------------------
+      - conditions:
+          - condition: template
+            value_template: "{{ button_event == 2002 }}"
+        sequence:
+          - wait_for_trigger:
+              - platform: event
+                event_type: hue_event
+                event_data:
+                  device_id: !input remote
+                  event: 2002
+            timeout:
+              seconds: !input double_click_window
+            continue_on_timeout: true
+
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ wait.completed }}"
+                sequence: !input up_double
+            default: !input up_single
+
+      - conditions:
+          - condition: template
+            value_template: "{{ button_event == 2001 }}"
+        sequence: !input up_long
+
+      # --------------------
+      # Down button
+      # 3002 = short release
+      # 3001 = long press / hold
+      # --------------------
+      - conditions:
+          - condition: template
+            value_template: "{{ button_event == 3002 }}"
+        sequence:
+          - wait_for_trigger:
+              - platform: event
+                event_type: hue_event
+                event_data:
+                  device_id: !input remote
+                  event: 3002
+            timeout:
+              seconds: !input double_click_window
+            continue_on_timeout: true
+
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ wait.completed }}"
+                sequence: !input down_double
+            default: !input down_single
+
+      - conditions:
+          - condition: template
+            value_template: "{{ button_event == 3001 }}"
+        sequence: !input down_long
+
+      # --------------------
+      # Hue button
+      # 4002 = short release
+      # 4001 = long press / hold
+      # --------------------
+      - conditions:
+          - condition: template
+            value_template: "{{ button_event == 4002 }}"
+        sequence:
+          - wait_for_trigger:
+              - platform: event
+                event_type: hue_event
+                event_data:
+                  device_id: !input remote
+                  event: 4002
+            timeout:
+              seconds: !input double_click_window
+            continue_on_timeout: true
+
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ wait.completed }}"
+                sequence: !input hue_double
+            default: !input hue_single
+
+      - conditions:
+          - condition: template
+            value_template: "{{ button_event == 4001 }}"
+        sequence: !input hue_long
